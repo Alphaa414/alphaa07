@@ -194,6 +194,14 @@ function embedVid(url){
   // ScreenApp support
   if(url.includes("screenapp.io/app/v/")) em=url;
 
+  //PW static
+const pwPdf = url.match(/^https:\/\/static\.pw\.live\/[^/]+\/ADMIN\/[^/?#]+\.pdf(?:[?#].*)?$/i);
+if (pwPdf) em = pwPdf[0];
+
+  // CloudFront PDF
+const cloudPdf = url.match(/^https:\/\/dylnd2lqy6eys\.cloudfront\.net\/[^?#]+\.pdf(?:[?#].*)?$/i);
+if (cloudPdf) em = cloudPdf[0];
+
   // PW Live / any live page URL
   if(url.includes("pwthor.live/live")||url.includes("pw.live/live")) em=url;
 
