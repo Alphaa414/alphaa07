@@ -677,6 +677,115 @@ const auth=getAuth(app);
 const db=getDatabase(app);
 const gp=new GoogleAuthProvider();
  
+let notificationListener = null;
+let notificationData = {};
+
+window.toggleNotificationPanel = function(){
+  const panel = document.getElementById('notification-panel');
+  if(panel) panel.classList.toggle('open');
+};
+
+function renderNotifications(data = {}) {
+  notificationData = data;
+
+  const list = document.getElementById('notification-list');
+  const badge = document.getElementById('notification-badge');
+
+  if(!list || !badge) return;
+
+  const entries = Object.entries(data).sort((a,b) =>
+    (Number(b[1]?.createdAt) || 0) -
+    (Number(a[1]?.createdAt) || 0)
+  );
+
+  const unread = entries.filter(([id,n]) => !n.read).length;
+
+  badge.textContent = unread > 99 ? '99+' : unread;
+  badge.style.display = unread ? 'flex' : 'none';
+
+  list.replaceChildren();
+
+  if(!entries.length){
+    const empty = document.createElement('div');
+    empty.className = 'notification-empty';
+    empty.textContent = 'No notifications yet 🔔';
+    list.appendChild(empty);
+    return;
+  }
+
+  entries.forEach(([id,n]) => {
+    const item = document.createElement('div');
+    item.className = 'notification-item';
+    item.style.cssText =
+      'padding:12px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;' +
+      (!n.read ? 'background:rgba(15,155,142,.09);' : '');
+
+    const title = document.createElement('strong');
+    title.textContent = n.title || 'Notification';
+
+    const message = document.createElement('p');
+    message.textContent = n.message || '';
+    message.style.cssText =
+      'font-size:.83rem;color:var(--text-muted);margin:5px 0;';
+
+    const time = document.createElement('small');
+    time.textContent = n.createdAt
+      ? new Date(Number(n.createdAt)).toLocaleString('en-IN')
+      : '';
+
+    item.append(title, message, time);
+
+    item.addEventListener('click', async () => {
+      const uid = auth.currentUser?.uid;
+      if(!uid) return;
+
+      if(!n.read){
+        await update(
+          ref(db, `notifications/${uid}/${id}`),
+          { read: true }
+        );
+      }
+
+      if(n.link){
+        window.location.href = n.link;
+      }
+
+      document.getElementById('notification-panel')
+        ?.classList.remove('open');
+    });
+
+    list.appendChild(item);
+  });
+}
+
+window.markAllNotificationsRead = async function(){
+  const uid = auth.currentUser?.uid;
+  if(!uid) return;
+
+  const changes = {};
+
+  Object.entries(notificationData).forEach(([id,n]) => {
+    if(!n.read){
+      changes[`notifications/${uid}/${id}/read`] = true;
+    }
+  });
+
+  if(Object.keys(changes).length){
+    await update(ref(db), changes);
+  }
+};
+
+document.addEventListener('click', event => {
+  const panel = document.getElementById('notification-panel');
+  const button = document.getElementById('notification-btn');
+
+  if(panel && !panel.contains(event.target) &&
+     button && !button.contains(event.target)){
+    panel.classList.remove('open');
+  }
+});
+
+ 
 // Social links set karo
 document.getElementById('lnk-tg').href=ADMIN_CONFIG.telegram;
 document.getElementById('lnk-wa').href=ADMIN_CONFIG.whatsapp;
