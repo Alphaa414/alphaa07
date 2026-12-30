@@ -1476,6 +1476,13 @@ if(dashboardBtn){
 if(dashboardBtn){
   dashboardBtn.style.display='none';
 }
+    if(notificationListener){
+      notificationListener();
+      notificationListener = null;
+    }
+
+    renderNotifications({});
+   
   }
 });
  
