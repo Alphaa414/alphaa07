@@ -1426,6 +1426,28 @@ if(dashboardBtn){
 }
    
     document.getElementById('chip-name').textContent=u.displayName||u.email.split('@')[0];
+   
+    // Load current user's notifications
+    if(notificationListener){
+      notificationListener();
+      notificationListener = null;
+    }
+
+    const userNotificationsRef = ref(
+      db,
+      `notifications/${u.uid}`
+    );
+
+    notificationListener = onValue(
+      userNotificationsRef,
+      snapshot => {
+        renderNotifications(snapshot.val() || {});
+      },
+      error => {
+        console.error('Notification listener error:', error);
+      }
+    );
+
     if(isAdmin){
       document.getElementById('admin-btn').style.display='inline-block';
      const dashboardBtn =
